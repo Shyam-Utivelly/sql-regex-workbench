@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TrackType {
+  SQL
+  REGEX
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+model User {
+  id           String       @id @default(uuid())
+  email        String       @unique
+  handle       String       @unique
+  passwordHash String
+  createdAt    DateTime     @default(now())
+  submissions  Submission[]
+}
+
+model Challenge {
+  id          String       @id @default(uuid())
+  slug        String       @unique
+  title       String
+  track       TrackType
+  difficulty  Difficulty
+  prompt      String
+  setupScript String?
+  sampleText  String?
+  solutionKey String
+  createdAt   DateTime     @default(now())
+  testCases   TestCase[]
+  submissions Submission[]
+  @@index([track, difficulty])
+}
+
+model TestCase {
+  id          String    @id @default(uuid())
+  challengeId String
+  inputData   String
+  expectedOut String
+  isHidden    Boolean   @default(false)
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  @@index([challengeId])
+}
+
+model Submission {
+  id            String    @id @default(uuid())
+  userId        String
+  challengeId   String
+  submittedCode String
+  isPassed      Boolean
+  execTimeMs    Float
+  submittedAt   DateTime  @default(now())
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challenge     Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  @@index([userId, submittedAt])
+  @@index([challengeId, isPassed])
+}
